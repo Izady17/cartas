@@ -89,6 +89,12 @@
   .preview .pd { font: italic 12px "Playfair Display", serif; text-align: right; opacity: .65; }
   .preview .song { margin-top: 14px; border: 1px solid #47301e55; border-radius: 6px; padding: 8px 10px; font: 15px "Playfair Display", serif; }
   .hidden { display: none !important; }
+  .stamp {
+    /* Perforated edge: a grid of holes in the paper; the photo covers all but the border. */
+    width: 150px; margin: 18px auto 4px; padding: 9px; transform: rotate(-2.5deg);
+    background: radial-gradient(circle at 6px 6px, transparent 3.5px, #f1e6d0 4px) -6px -6px / 12px 12px;
+  }
+  .stamp img { display: block; width: 100%; outline: 1px solid #47301e55; }
   .sheet { position: fixed; inset: 0; background: #000a; z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
   .sheet .panel {
     background: var(--card); width: 100%; max-width: 560px; height: 86vh; border-radius: 22px 22px 0 0;
@@ -146,6 +152,13 @@
         <button class="ghost" id="removeAudio">Quitar</button>
         <input id="audioFile" type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav" class="hidden">
       </div>
+      <label>Foto (se verá como una estampa)</label>
+      <div class="audio">
+        <span class="name" id="photoName">—</span>
+        <button id="pickPhoto">Elegir foto</button>
+        <button class="ghost" id="removePhoto">Quitar</button>
+        <input id="photoFile" type="file" accept="image/*" class="hidden">
+      </div>
       <details style="margin-top:14px">
         <summary>Ver cómo se verá</summary>
         <div class="preview" id="preview"></div>
@@ -192,6 +205,7 @@ const TOKEN_KEY = "zongs_cartas_token";
 
 const $ = id => document.getElementById(id);
 let letters = [], editing = null, audioUrl = "", audioFile = null, nativeAudio = null, busy = false;
+let photoUrl = "", photoBlob = null, photoPreview = "";
 const NATIVE = typeof window.Android !== "undefined";
 
 // ---------- GitHub ----------
@@ -269,6 +283,40 @@ async function uploadAudio(file) {
   return `https://raw.githubusercontent.com/${REPO}/${branch}/${path}`;
 }
 
+// ---------- Photos ----------
+const PHOTO_FOLDER = "fotos";
+const PHOTO_MAX_SIDE = 1600;
+/** Phone photos are big: shrink to 1600 px and JPEG before uploading (keeps the turn the camera took). */
+async function shrinkPhoto(file) {
+  let source;
+  try { source = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch (_) {
+    source = await new Promise((resolve, reject) => {
+      const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error("No se pudo leer la foto."));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  const w = source.width, h = source.height, k = Math.min(1, PHOTO_MAX_SIDE / Math.max(w, h));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
+  canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
+  return await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.86));
+}
+async function uploadPhoto(blob, name) {
+  const branch = (await gh("GET", `https://api.github.com/repos/${REPO}`)).default_branch;
+  const s = stamp();
+  const path = `${PHOTO_FOLDER}/${s.day.replace(/-/g, "")}-${s.time}${s.secs}-${safeName(name.replace(/\.[^.]+$/, "") + ".jpg")}`;
+  await gh("PUT", `https://api.github.com/repos/${REPO}/contents/${path}`, {
+    message: `Foto para una carta: ${name}`, content: await fileToBase64(blob), branch
+  });
+  return `https://raw.githubusercontent.com/${REPO}/${branch}/${path}`;
+}
+let photoName = "";
+function showPhoto() {
+  $("photoName").textContent = photoBlob ? "Se subirá: " + photoName : (photoUrl ? "Tiene foto: " + decodeURIComponent(photoUrl.split("/").pop()) : "—");
+  renderPreview();
+}
+
 // ---------- Letters ----------
 function todayText(d = new Date()) { return `${d.getDate()} de ${MONTHS[d.getMonth()]}`; }
 function newId(existing) {
@@ -281,7 +329,7 @@ function buildLetter(id) {
   const l = {
     id, titulo: $("titulo").value.trim(), texto: $("texto").value.replace(/\s+$/, "").replace(/^\s+/, ""),
     firma: $("firma").value.trim(), fecha: $("fecha").value.trim(),
-    cancion: $("cancion").value.trim(), artista: $("artista").value.trim(), audio: audioUrl
+    cancion: $("cancion").value.trim(), artista: $("artista").value.trim(), audio: audioUrl, foto: photoUrl
   };
   for (const k of Object.keys(l)) if (k !== "id" && k !== "texto" && !l[k]) delete l[k];
   return l;
@@ -308,7 +356,7 @@ function renderList() {
     const b = document.createElement("button");
     b.className = "letter" + (l.id === editing ? " active" : "");
     const title = l.titulo || (l.texto || "").split("\n")[0].slice(0, 40) || "(sin título)";
-    const extra = [l.fecha, l.audio ? "♪ audio" : (l.cancion ? "♪ " + l.cancion : "")].filter(Boolean).join(" · ");
+    const extra = [l.fecha, l.audio ? "♪ audio" : (l.cancion ? "♪ " + l.cancion : ""), l.foto ? "📷 foto" : ""].filter(Boolean).join(" · ");
     b.innerHTML = envelopeSvg(!!(l.audio || l.cancion)) + `<div><div class="t"></div><div class="d"></div></div>`;
     b.querySelector(".t").textContent = title;
     b.querySelector(".d").textContent = `${l.id}${extra ? " · " + extra : ""}`;
@@ -379,11 +427,14 @@ function renderPreview() {
   const song = $("cancion").value.trim() || (nativeAudio || audioFile || audioUrl ? "Una canción para ti" : "");
   p.innerHTML = "";
   const add = (cls, text) => { if (!text) return; const e = document.createElement("div"); e.className = cls; e.textContent = text; p.appendChild(e); };
-  add("pt", t); add("px", x || "…"); add("ps", f && "— " + f); add("pd", d);
+  add("pt", t); add("px", x || "…");
+  const src = photoPreview || photoUrl;
+  if (src) { const st = document.createElement("div"); st.className = "stamp"; const im = document.createElement("img"); im.src = src; st.appendChild(im); p.appendChild(st); } add("ps", f && "— " + f); add("pd", d);
   add("song", song && `♪ ${song}${$("artista").value.trim() ? " · " + $("artista").value.trim() : ""}`);
 }
 function clearForm() {
   editing = null; audioUrl = ""; audioFile = null; nativeAudio = null;
+  photoUrl = ""; photoBlob = null; photoPreview = ""; showPhoto();
   $("formTitle").textContent = "Carta nueva";
   for (const id of ["titulo", "texto", "cancion", "artista"]) $(id).value = "";
   $("firma").value = "j"; $("fecha").value = todayText();
@@ -391,6 +442,7 @@ function clearForm() {
 }
 function edit(l) {
   editing = l.id; audioUrl = l.audio || ""; audioFile = null; nativeAudio = null;
+  photoUrl = l.foto || ""; photoBlob = null; photoPreview = ""; showPhoto();
   $("formTitle").textContent = "Editando carta";
   $("titulo").value = l.titulo || ""; $("texto").value = l.texto || "";
   $("firma").value = l.firma || ""; $("fecha").value = l.fecha || "";
@@ -413,6 +465,12 @@ async function save() {
       setStatus("Subiendo el audio… (puede tardar un poco)");
       audioUrl = await uploadAudio(audioFile);
       audioFile = null;
+    }
+    if (photoBlob) {
+      setStatus("Subiendo la foto…");
+      photoUrl = await uploadPhoto(photoBlob, photoName);
+      photoBlob = null; photoPreview = "";
+      showPhoto();
     }
     setStatus("Guardando en el Gist…");
     const fresh = await loadLetters();
@@ -476,6 +534,18 @@ $("myAudios").onclick = openSheet;
 $("closeSheet").onclick = closeSheet;
 $("sheet").onclick = e => { if (e.target.id === "sheet") closeSheet(); };
 $("audioSearch").addEventListener("input", renderAudios);
+$("pickPhoto").onclick = () => $("photoFile").click();
+$("photoFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    setStatus("Preparando la foto…");
+    photoBlob = await shrinkPhoto(f); photoName = f.name;
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    photoPreview = URL.createObjectURL(photoBlob);
+    showPhoto(); setStatus(`Foto lista (${(photoBlob.size / 1024).toFixed(0)} KB).`);
+  } catch (err) { setStatus(err.message || String(err), true); }
+};
+$("removePhoto").onclick = () => { photoBlob = null; photoUrl = ""; photoPreview = ""; showPhoto(); };
 $("newLetter").onclick = clearForm;
 $("deleteLetter").onclick = removeLetter;
 $("save").onclick = save;
