@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0d0b">
+<meta name="robots" content="noindex">
+<title>Cartas ✦</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500&family=Playfair+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0d0b; --card: #1d1b16; --card2: #2a2418; --line: #3a3122;
+    --gold: #c9a46a; --gold-light: #e6cc9a; --text: #f3ebdd; --muted: #b5a992;
+    --paper: #e7d9bf; --ink: #47301e; --seal: #7a1f2b; --danger: #c2566a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    background-image:
+      radial-gradient(1px 1px at 12% 8%, #c9a46a88 50%, transparent 51%),
+      radial-gradient(1px 1px at 78% 14%, #c9a46a66 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 40% 30%, #c9a46a55 50%, transparent 51%),
+      radial-gradient(1px 1px at 90% 46%, #c9a46a77 50%, transparent 51%),
+      radial-gradient(1px 1px at 20% 62%, #c9a46a55 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 66% 80%, #c9a46a66 50%, transparent 51%);
+    background-attachment: fixed;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 18px 16px 120px; }
+  h1 { font: 500 44px/1.1 "Dancing Script", cursive; text-align: center; margin: 10px 0 2px; }
+  .sub { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+  .moons { display: flex; justify-content: center; align-items: center; gap: 8px; color: var(--gold); margin: 10px 0 18px; font-size: 13px; }
+  .moons::before, .moons::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #c9a46a99); }
+  .moons::after { background: linear-gradient(90deg, #c9a46a99, transparent); }
+  h2 { font: 400 22px "Playfair Display", serif; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+  h2::before { content: "✦"; color: var(--gold); font-size: 15px; }
+  .card {
+    background: color-mix(in srgb, var(--card) 92%, transparent); border-radius: 22px; padding: 18px;
+    margin-bottom: 18px; position: relative; outline: 1px solid #c9a46a55; outline-offset: -6px;
+  }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 5px; }
+  input, textarea {
+    width: 100%; background: #12110e; color: var(--text); border: 1px solid var(--line);
+    border-radius: 12px; padding: 11px 12px; font: inherit; outline: none;
+  }
+  input:focus, textarea:focus { border-color: var(--gold); }
+  textarea { min-height: 220px; resize: vertical; font: 22px/1.5 "Dancing Script", cursive; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; min-width: 0; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  button {
+    font: 600 15px system-ui, sans-serif; border: 0; border-radius: 999px; padding: 12px 18px;
+    cursor: pointer; color: var(--text); background: var(--card2);
+  }
+  button.primary { background: var(--gold); color: #15130f; }
+  button.ghost { background: transparent; color: var(--muted); }
+  button.danger { background: transparent; color: var(--danger); }
+  button:disabled { opacity: .5; }
+  .audio { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .audio .name { flex: 1; min-width: 0; font-size: 14px; color: var(--gold-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .letter {
+    display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px;
+    background: #12110e; border: 1px solid var(--line); cursor: pointer; text-align: left; width: 100%;
+  }
+  .letter.active { border-color: var(--gold); }
+  .env { width: 42px; height: 28px; flex: none; }
+  .letter .t { font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .letter .d { font-size: 12px; color: var(--muted); }
+  .letter > div { min-width: 0; flex: 1; }
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--bg) 30%); display: flex; justify-content: center;
+  }
+  .bar .inner { max-width: 560px; width: 100%; display: flex; gap: 10px; }
+  .bar .primary { flex: 1; padding: 15px; font-size: 16px; }
+  .status { text-align: center; font-size: 14px; color: var(--gold-light); min-height: 20px; margin: 4px 0 10px; }
+  .status.error { color: var(--danger); }
+  .preview {
+    background: var(--paper); color: var(--ink); border-radius: 4px; padding: 26px 24px; margin-top: 14px;
+    box-shadow: 0 12px 30px #0008; outline: 1px solid #47301e66; outline-offset: -10px;
+  }
+  .preview .pt { font: 22px "Playfair Display", serif; text-align: center; margin-bottom: 10px; }
+  .preview .px { font: 22px/1.55 "Dancing Script", cursive; white-space: pre-wrap; word-wrap: break-word; }
+  .preview .ps { font: 26px "Dancing Script", cursive; text-align: right; margin-top: 14px; }
+  .preview .pd { font: italic 12px "Playfair Display", serif; text-align: right; opacity: .65; }
+  .preview .song { margin-top: 14px; border: 1px solid #47301e55; border-radius: 6px; padding: 8px 10px; font: 15px "Playfair Display", serif; }
+  .hidden { display: none !important; }
+  a { color: var(--gold-light); }
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cartas</h1>
+  <div class="sub">para Zongs</div>
+  <div class="moons">● ◐ ○ ◑ ●</div>
+
+  <!-- First time: the token -->
+  <section id="setup" class="card hidden">
+    <h2>Conectar con GitHub</h2>
+    <p style="margin-top:0;color:var(--muted);font-size:14px">
+      Pega tu token de GitHub (permisos <b>gist</b> y <b>public_repo</b>). Se guarda solo en este
+      navegador; la página no lo envía a ningún otro lado.
+    </p>
+    <input id="token" type="password" placeholder="ghp_…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div style="margin-top:12px"><button class="primary" id="saveToken">Guardar</button></div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="card">
+      <h2 id="formTitle">Carta nueva</h2>
+      <label for="titulo">Título</label>
+      <input id="titulo" placeholder="Para un día cualquiera">
+      <label for="texto">Texto</label>
+      <textarea id="texto" placeholder="Hola, Zoe…"></textarea>
+      <div class="row">
+        <div><label for="firma">Firma</label><input id="firma" value="j"></div>
+        <div><label for="fecha">Fecha</label><input id="fecha"></div>
+      </div>
+      <div class="row">
+        <div><label for="cancion">Canción</label><input id="cancion"></div>
+        <div><label for="artista">Artista</label><input id="artista"></div>
+      </div>
+      <div class="hint">Sin audio, la app busca la canción por nombre en su música.</div>
+      <label>Audio propio</label>
+      <div class="audio">
+        <span class="name" id="audioName">—</span>
+        <button id="pickAudio">Elegir audio</button>
+        <button class="ghost" id="removeAudio">Quitar</button>
+        <input id="audioFile" type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav" class="hidden">
+      </div>
+      <details style="margin-top:14px">
+        <summary>Ver cómo se verá</summary>
+        <div class="preview" id="preview"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>En el Gist</h2>
+      <div class="list" id="list"></div>
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button id="newLetter">Nueva carta</button>
+        <button class="danger hidden" id="deleteLetter">Borrar esta</button>
+        <span style="flex:1"></span>
+        <button class="ghost" id="forget">Olvidar token</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="bar hidden" id="bar">
+  <div class="inner" style="flex-direction:column">
+    <div class="status" id="status"></div>
+    <button class="primary" id="save">Guardar carta ✦</button>
+  </div>
+</div>
+
+<script>
+const GIST_ID = "3523936bbb1a99a81a1e1577185ac985";
+const GIST_FILE = "cartas.json";
+const REPO = "Izady17/cartas";
+const AUDIO_FOLDER = "audios";
+const MAX_AUDIO_MB = 40;
+const MONTHS = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const TOKEN_KEY = "zongs_cartas_token";
+
+const $ = id => document.getElementById(id);
+let letters = [], editing = null, audioUrl = "", audioFile = null, busy = false;
+
+// ---------- GitHub ----------
+async function gh(method, url, body) {
+  const res = await fetch(url, {
+    method,
+    headers: {
+      "Authorization": "Bearer " + localStorage.getItem(TOKEN_KEY),
+      "Accept": "application/vnd.github+json",
+      ...(body ? { "Content-Type": "application/json" } : {})
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store"
+  });
+  if (!res.ok) {
+    let msg = "";
+    try { msg = (await res.json()).message || ""; } catch (_) {}
+    if (res.status === 401) throw new Error("GitHub no aceptó el token. Pulsa «Olvidar token» y pega uno nuevo.");
+    if (res.status === 403 || res.status === 404) throw new Error(`GitHub dijo ${res.status}: ${msg}. ¿El token tiene permisos gist y public_repo?`);
+    throw new Error(`GitHub dijo ${res.status}: ${msg}`);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+function repair(text) {
+  return text.replace(/("|\d|true|false|null|]|\})([ \t]*\r?\n\s*)(?=["{\[])/g, "$1,$2")
+             .replace(/,(\s*[}\]])/g, "$1");
+}
+function parseLetters(content) {
+  content = (content || "").trim().replace(/^﻿/, "");
+  if (!content) return [];
+  let data;
+  try { data = JSON.parse(content); } catch (_) { data = JSON.parse(repair(content)); }
+  const arr = Array.isArray(data) ? data : (data.cartas || []);
+  return arr.filter(l => l && typeof l === "object");
+}
+async function loadLetters() {
+  const gist = await gh("GET", `https://api.github.com/gists/${GIST_ID}`);
+  const f = gist.files[GIST_FILE];
+  if (!f) return [];
+  let content = f.content;
+  if (f.truncated) content = await (await fetch(f.raw_url, { cache: "no-store" })).text();
+  return parseLetters(content);
+}
+async function saveLetters(list) {
+  const content = JSON.stringify({ cartas: list }, null, 2) + "\n";
+  await gh("PATCH", `https://api.github.com/gists/${GIST_ID}`, { files: { [GIST_FILE]: { content } } });
+}
+function safeName(filename) {
+  let [stem, ext] = filename.includes(".") ? [filename.slice(0, filename.lastIndexOf(".")), filename.slice(filename.lastIndexOf(".") + 1)] : [filename, "mp3"];
+  stem = stem.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "audio";
+  ext = ext.replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "mp3";
+  return stem.slice(0, 60) + "." + ext;
+}
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1]);
+    r.onerror = () => reject(new Error("No se pudo leer el audio."));
+    r.readAsDataURL(file);
+  });
+}
+function stamp(d = new Date()) {
+  const p = n => String(n).padStart(2, "0");
+  return { day: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, time: `${p(d.getHours())}${p(d.getMinutes())}`, secs: p(d.getSeconds()) };
+}
+async function uploadAudio(file) {
+  if (file.size > MAX_AUDIO_MB * 1024 * 1024) throw new Error(`El audio pesa ${(file.size / 1048576).toFixed(1)} MB; la app acepta hasta ${MAX_AUDIO_MB} MB.`);
+  const branch = (await gh("GET", `https://api.github.com/repos/${REPO}`)).default_branch;
+  const s = stamp();
+  const path = `${AUDIO_FOLDER}/${s.day.replace(/-/g, "")}-${s.time}${s.secs}-${safeName(file.name)}`;
+  await gh("PUT", `https://api.github.com/repos/${REPO}/contents/${path}`, {
+    message: `Audio para una carta: ${file.name}`, content: await fileToBase64(file), branch
+  });
+  return `https://raw.githubusercontent.com/${REPO}/${branch}/${path}`;
+}
+
+// ---------- Letters ----------
+function todayText(d = new Date()) { return `${d.getDate()} de ${MONTHS[d.getMonth()]}`; }
+function newId(existing) {
+  const s = stamp(); const base = `${s.day}-${s.time}`;
+  let id = base, n = 2;
+  while (existing.has(id)) id = `${base}-${n++}`;
+  return id;
+}
+function buildLetter(id) {
+  const l = {
+    id, titulo: $("titulo").value.trim(), texto: $("texto").value.replace(/\s+$/, "").replace(/^\s+/, ""),
+    firma: $("firma").value.trim(), fecha: $("fecha").value.trim(),
+    cancion: $("cancion").value.trim(), artista: $("artista").value.trim(), audio: audioUrl
+  };
+  for (const k of Object.keys(l)) if (k !== "id" && k !== "texto" && !l[k]) delete l[k];
+  return l;
+}
+function upsert(list, letter) {
+  const i = list.findIndex(l => l.id === letter.id);
+  if (i < 0) return [...list, letter];
+  const out = list.slice(); out[i] = letter; return out;
+}
+
+// ---------- UI ----------
+function setStatus(text, error = false) { $("status").textContent = text; $("status").classList.toggle("error", error); }
+function envelopeSvg(withAudio) {
+  return `<svg class="env" viewBox="0 0 42 28"><rect x=".5" y=".5" width="41" height="27" rx="2" fill="#e7d9bf"/>
+    <path d="M1 27 21 14 41 27" fill="none" stroke="#9c8462" stroke-width="1"/>
+    <path d="M1 1h40L21 16Z" fill="#efe3cc" stroke="#47301e88" stroke-width="1"/>
+    <circle cx="21" cy="15" r="4.5" fill="#7a1f2b"/>${withAudio ? '<text x="21" y="17.5" font-size="6" text-anchor="middle" fill="#e6cc9a">♪</text>' : ""}</svg>`;
+}
+function renderList() {
+  const list = $("list");
+  list.innerHTML = "";
+  if (!letters.length) list.innerHTML = '<div class="hint">Todavía no hay cartas.</div>';
+  for (const l of [...letters].reverse()) {
+    const b = document.createElement("button");
+    b.className = "letter" + (l.id === editing ? " active" : "");
+    const title = l.titulo || (l.texto || "").split("\n")[0].slice(0, 40) || "(sin título)";
+    const extra = [l.fecha, l.audio ? "♪ audio" : (l.cancion ? "♪ " + l.cancion : "")].filter(Boolean).join(" · ");
+    b.innerHTML = envelopeSvg(!!(l.audio || l.cancion)) + `<div><div class="t"></div><div class="d"></div></div>`;
+    b.querySelector(".t").textContent = title;
+    b.querySelector(".d").textContent = `${l.id}${extra ? " · " + extra : ""}`;
+    b.onclick = () => edit(l);
+    list.appendChild(b);
+  }
+  $("deleteLetter").classList.toggle("hidden", !editing);
+}
+function showAudio() {
+  $("audioName").textContent = audioFile ? "Se subirá: " + audioFile.name : (audioUrl ? "Tiene audio: " + decodeURIComponent(audioUrl.split("/").pop()) : "—");
+  renderPreview();
+}
+function renderPreview() {
+  const p = $("preview");
+  const t = $("titulo").value.trim(), x = $("texto").value, f = $("firma").value.trim(), d = $("fecha").value.trim();
+  const song = $("cancion").value.trim() || (audioFile || audioUrl ? "Una canción para ti" : "");
+  p.innerHTML = "";
+  const add = (cls, text) => { if (!text) return; const e = document.createElement("div"); e.className = cls; e.textContent = text; p.appendChild(e); };
+  add("pt", t); add("px", x || "…"); add("ps", f && "— " + f); add("pd", d);
+  add("song", song && `♪ ${song}${$("artista").value.trim() ? " · " + $("artista").value.trim() : ""}`);
+}
+function clearForm() {
+  editing = null; audioUrl = ""; audioFile = null;
+  $("formTitle").textContent = "Carta nueva";
+  for (const id of ["titulo", "texto", "cancion", "artista"]) $(id).value = "";
+  $("firma").value = "j"; $("fecha").value = todayText();
+  showAudio(); renderList(); setStatus("");
+}
+function edit(l) {
+  editing = l.id; audioUrl = l.audio || ""; audioFile = null;
+  $("formTitle").textContent = "Editando carta";
+  $("titulo").value = l.titulo || ""; $("texto").value = l.texto || "";
+  $("firma").value = l.firma || ""; $("fecha").value = l.fecha || "";
+  $("cancion").value = l.cancion || ""; $("artista").value = l.artista || "";
+  showAudio(); renderList();
+  setStatus("Si ella ya la abrió, se actualiza pero no vuelve a salir como sobre.");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function save() {
+  if (busy) return;
+  if (!$("texto").value.trim()) { setStatus("La carta necesita un texto.", true); return; }
+  busy = true; $("save").disabled = true;
+  try {
+    if (audioFile) {
+      setStatus("Subiendo el audio… (puede tardar un poco)");
+      audioUrl = await uploadAudio(audioFile);
+      audioFile = null;
+    }
+    setStatus("Guardando en el Gist…");
+    const fresh = await loadLetters();
+    const id = editing || newId(new Set(fresh.map(l => l.id)));
+    letters = upsert(fresh, buildLetter(id));
+    await saveLetters(letters);
+    editing = id;
+    $("formTitle").textContent = "Editando carta";
+    showAudio(); renderList();
+    setStatus("✓ Guardada. Le llegará la próxima vez que abra la app.");
+  } catch (e) {
+    setStatus(e.message || String(e), true);
+  } finally {
+    busy = false; $("save").disabled = false;
+  }
+}
+async function removeLetter() {
+  if (!editing || busy) return;
+  if (!confirm("¿Quitar esta carta del Gist?\nSi ella ya la recibió, se queda en su teléfono.")) return;
+  busy = true;
+  try {
+    setStatus("Borrando…");
+    letters = (await loadLetters()).filter(l => l.id !== editing);
+    await saveLetters(letters);
+    clearForm(); setStatus("Carta borrada del Gist.");
+  } catch (e) { setStatus(e.message || String(e), true); }
+  finally { busy = false; }
+}
+
+async function start() {
+  const hasToken = !!localStorage.getItem(TOKEN_KEY);
+  $("setup").classList.toggle("hidden", hasToken);
+  $("app").classList.toggle("hidden", !hasToken);
+  $("bar").classList.toggle("hidden", !hasToken);
+  if (!hasToken) return;
+  clearForm();
+  setStatus("Cargando cartas…");
+  try {
+    letters = await loadLetters();
+    renderList();
+    setStatus(`${letters.length} carta(s) en el Gist.`);
+  } catch (e) { setStatus(e.message || String(e), true); }
+}
+
+$("saveToken").onclick = () => {
+  const t = $("token").value.trim();
+  if (!t) return;
+  localStorage.setItem(TOKEN_KEY, t); $("token").value = ""; start();
+};
+$("forget").onclick = () => { if (confirm("¿Olvidar el token en este navegador?")) { localStorage.removeItem(TOKEN_KEY); start(); } };
+$("pickAudio").onclick = () => $("audioFile").click();
+$("audioFile").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  audioFile = f;
+  if (!$("cancion").value.trim()) $("cancion").value = f.name.replace(/\.[^.]+$/, "");
+  showAudio(); e.target.value = "";
+};
+$("removeAudio").onclick = () => { audioFile = null; audioUrl = ""; showAudio(); };
+$("newLetter").onclick = clearForm;
+$("deleteLetter").onclick = removeLetter;
+$("save").onclick = save;
+for (const id of ["titulo", "texto", "firma", "fecha", "cancion", "artista"]) $(id).addEventListener("input", renderPreview);
+start();
+</script>
+</body>
+</html>
